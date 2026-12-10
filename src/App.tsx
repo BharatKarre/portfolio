@@ -10,11 +10,39 @@ import {
 } from "lucide-react";
 
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { portfolio } from "./data/portfolio";
+import { useProfile } from "./hooks/useProfile";
+import { useSkills } from "./hooks/useSkills";
+import { useExperience } from "./hooks/useExperience";
+import { useProjects } from "./hooks/useProjects";
+import { sendContactMessage } from "./services/contactService";
+import type { ContactRequest } from "./models/contact";
 import "./App.css";
 
 function App() {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [contactForm, setContactForm] = useState<ContactRequest>({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+    });
+    const [contactSubmitting, setContactSubmitting] = useState(false);
+    const [contactStatus, setContactStatus] = useState("");
+    const [contactError, setContactError] = useState("");
+    const { profile, loading, error } = useProfile();
+    const { skills, loading: skillsLoading, error: skillsError } = useSkills();
+    const { experiences, loading: experienceLoading, error: experienceError } = useExperience();
+    const { projects, loading: projectsLoading, error: projectsError } = useProjects();
+
+    if (loading) {
+        return <p role="status">Loading profile...</p>;
+    }
+
+    if (error || !profile) {
+        return <p role="alert">Unable to load profile information.</p>;
+    }
 
     const navigation = [
         "About",
@@ -30,6 +58,76 @@ function App() {
         });
         setMenuOpen(false);
     };
+
+    function handleContactChange(
+        event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    ) {
+        const { name, value } = event.target;
+
+        setContactForm((previous) => ({
+            ...previous,
+            [name]: value,
+        }));
+    }
+
+    async function handleContactSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        setContactStatus("");
+        setContactError("");
+
+        const request: ContactRequest = {
+            name: contactForm.name.trim(),
+            email: contactForm.email.trim(),
+            subject: contactForm.subject.trim(),
+            message: contactForm.message.trim(),
+        };
+
+        if (
+            !request.name ||
+            !request.email ||
+            !request.subject ||
+            !request.message
+        ) {
+            setContactError("Please complete all fields.");
+            return;
+        }
+
+        setContactSubmitting(true);
+
+        try {
+            const response = await sendContactMessage(request);
+
+            setContactStatus(
+                response.message || "Your message was sent successfully."
+            );
+            setContactForm({
+                name: "",
+                email: "",
+                subject: "",
+                message: "",
+            });
+        } catch (error) {
+            const errorMessage =
+                error instanceof Error ? error.message : "Something went wrong.";
+
+            if (errorMessage.includes("(429)")) {
+                setContactError(
+                    "Too many messages have been submitted. Please try again later."
+                );
+            } else if (errorMessage.includes("(400)")) {
+                setContactError(
+                    "Please check your details and try submitting again."
+                );
+            } else {
+                setContactError(
+                    "Unable to send your message. Please try again later."
+                );
+            }
+        } finally {
+            setContactSubmitting(false);
+        }
+    }
 
     return (
         <>
@@ -69,21 +167,13 @@ function App() {
                             SOFTWARE DEVELOPER
                         </div>
 
-                        <p className="eyebrow">HELLO, I'M {portfolio.name}</p>
+                        <p className="eyebrow">HELLO, I'M</p>
 
-                        <h1>
-                            Building scalable
-                            <br />
-                            solutions with
-                            <br />
-                            <span>.NET & Modern Tech.</span>
-                        </h1>
+                        <h1>{profile.fullName}</h1>
+                        <h2>{profile.professionalTitle}</h2>
 
                         <p className="hero-description">
-                            {portfolio.tagline}
-                            <br />
-                            Specialized in backend engineering,
-                            API development and database systems.
+                            {profile.shortIntroduction}
                         </p>
 
                         <div className="hero-actions">
@@ -100,10 +190,10 @@ function App() {
                         </div>
 
                         <div className="social-links">
-                            <a href="https://github.com/" target="_blank" rel="noreferrer">
+                            <a href={profile.gitHubUrl} target="_blank" rel="noreferrer">
                                 GitHub
                             </a>
-                            <a href="https://linkedin.com/" target="_blank" rel="noreferrer">
+                            <a href={profile.linkedInUrl} target="_blank" rel="noreferrer">
                                 LinkedIn
                             </a>
                         </div>
@@ -128,7 +218,8 @@ function App() {
         ".NET",
         "ASP.NET Core",
         "MongoDB",
-        "React"
+        "React",
+        "Oracle"
     ];
 
     public string Mindset =>
@@ -152,7 +243,7 @@ function App() {
                     </div>
 
                     <div className="about-content">
-                        <p>{portfolio.about}</p>
+                        <p>{profile.about}</p>
 
                         <div className="stats">
                             <div>
@@ -179,15 +270,36 @@ function App() {
                     </div>
 
                     <div className="skills-grid">
-                        {portfolio.skills.map((skill) => (
-                            <div className="skill-card" key={skill.name}>
+                        {
+                        skillsLoading ? (
+                        <p>Loading skills...</p>
+                        ) : skillsError ? (
+                        <p>Unable to load skills.</p>
+                        ) : skills.length === 0 ? (
+                        <p>No skills are available.</p>
+                        ) : (
+                        skills.map((skill) => (
+                            <div className="skill-card" key={skill.id}>
                                 <Code2 size={20} />
                                 <div>
                                     <strong>{skill.name}</strong>
                                     <span>{skill.category}</span>
+                                    {/* <span>{skill.proficiencyLevel}%</span> */}
+                                </div>
+                                <div className="skill-progress">
+                                    <div
+                                        className="skill-progress-bar"
+                                        style={{
+                                            width: `${Math.min(
+                                                100,
+                                                Math.max(0, skill.proficiencyLevel)
+                                            )}%`
+                                        }}
+                                    />
                                 </div>
                             </div>
-                        ))}
+                        ))
+                        )}
                     </div>
                 </section>
 
@@ -199,17 +311,43 @@ function App() {
                     </div>
 
                     <div className="timeline">
-                        {portfolio.experiences.map((job) => (
-                            <article className="timeline-card" key={job.company}>
+                        {
+                        experienceLoading ? (
+                        <p>Loading experience...</p>
+                        ) : experienceError ? (
+                        <p>Unable to load experience.</p>
+                        ) : experiences.length === 0 ? (
+                        <p>No experience records available.</p>
+                        ) : (
+                        experiences.map((job) => (
+                            <article className="timeline-card" key={job.id}>
                                 <BriefcaseBusiness size={24} />
                                 <div>
-                                    <span className="timeline-date">{job.duration}</span>
-                                    <h3>{job.role}</h3>
-                                    <h4>{job.company}</h4>
+                                    <h3>{job.jobTitle}</h3>
+                                    <h4>{job.companyName}</h4>
+                                    <span className="timeline-date">{new Date(job.startDate).toLocaleDateString(
+                                            "en-US",
+                                            { month: "short", year: "numeric" }
+                                            )}
+                                            {" – "}
+                                            {job.isCurrentRole || !job.endDate
+                                            ? "Present"
+                                            : new Date(job.endDate).toLocaleDateString(
+                                                "en-US",
+                                                { month: "short", year: "numeric" }
+                                                )}</span>
                                     <p>{job.description}</p>
+                                    <ul className="timeline-responsibilities">
+                                        {job.responsibilities.map((responsibility, index) => (
+                                        <li key={`${job.id}-${index}`}>
+                                            {responsibility}
+                                        </li>
+                                        ))}
+                                    </ul>
                                 </div>
                             </article>
-                        ))}
+                        ))
+                        )}
                     </div>
                 </section>
 
@@ -221,8 +359,16 @@ function App() {
                     </div>
 
                     <div className="projects-grid">
-                        {portfolio.projects.map((project, index) => (
-                            <article className="project-card" key={project.title}>
+                        {
+                        projectsLoading ? (
+                        <p>Loading projects...</p>
+                        ) : projectsError ? (
+                        <p>Unable to load projects.</p>
+                        ) : projects.length === 0 ? (
+                        <p>No featured projects available.</p>
+                        ) : (
+                        projects.map((project, index) => (
+                            <article className="project-card" key={project.id}>
                                 <div className="project-number">
                                     0{index + 1}
                                 </div>
@@ -239,7 +385,7 @@ function App() {
                                 </div>
 
                                 <a
-                                    href={project.github}
+                                    href={project.gitHubUrl}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="project-link"
@@ -247,7 +393,8 @@ function App() {
                                     View Project <ArrowUpRight size={18} />
                                 </a>
                             </article>
-                        ))}
+                        ))
+                        )}
                     </div>
                 </section>
 
@@ -262,19 +409,84 @@ function App() {
                         or discussing technology? Feel free to reach out.
                     </p>
 
-                    <a
-                        className="primary-btn"
-                        href={`mailto:${portfolio.email}`}
-                    >
-                        Say Hello <Mail size={18} />
-                    </a>
+                    <form className="contact-form" onSubmit={handleContactSubmit}>
+                        <div className="contact-field">
+                            <label htmlFor="contact-name">Name</label>
+                            <input
+                                id="contact-name"
+                                name="name"
+                                type="text"
+                                autoComplete="name"
+                                value={contactForm.name}
+                                onChange={handleContactChange}
+                                required
+                            />
+                        </div>
 
-                    <p className="contact-email">{portfolio.email}</p>
+                        <div className="contact-field">
+                            <label htmlFor="contact-email">Email</label>
+                            <input
+                                id="contact-email"
+                                name="email"
+                                type="email"
+                                autoComplete="email"
+                                value={contactForm.email}
+                                onChange={handleContactChange}
+                                required
+                            />
+                        </div>
+
+                        <div className="contact-field contact-field-full">
+                            <label htmlFor="contact-subject">Subject</label>
+                            <input
+                                id="contact-subject"
+                                name="subject"
+                                type="text"
+                                value={contactForm.subject}
+                                onChange={handleContactChange}
+                                required
+                            />
+                        </div>
+
+                        <div className="contact-field contact-field-full">
+                            <label htmlFor="contact-message">Message</label>
+                            <textarea
+                                id="contact-message"
+                                name="message"
+                                rows={5}
+                                value={contactForm.message}
+                                onChange={handleContactChange}
+                                required
+                            />
+                        </div>
+
+                        {contactStatus && (
+                            <p className="contact-feedback contact-success" role="status">
+                                {contactStatus}
+                            </p>
+                        )}
+                        {contactError && (
+                            <p className="contact-feedback contact-failure" role="alert">
+                                {contactError}
+                            </p>
+                        )}
+
+                        <button
+                            className="primary-btn contact-submit"
+                            type="submit"
+                            disabled={contactSubmitting}
+                        >
+                            {contactSubmitting ? "Sending..." : "Send Message"}
+                            {!contactSubmitting && <Mail size={18} />}
+                        </button>
+                    </form>
+
+                    <p className="contact-email">{profile.email}</p>
                 </section>
             </main>
 
             <footer className="footer">
-                <span>© {new Date().getFullYear()} {portfolio.name}</span>
+                <span>© {new Date().getFullYear()} {profile.fullName}</span>
                 <span>Designed & Built with React + TypeScript</span>
             </footer>
         </>
