@@ -325,6 +325,24 @@
         color: var(--muted);
     }
 
+    .skill-card .skill-progress {
+        display: block;
+        flex: 1;
+        min-width: 64px;
+        height: 6px;
+        overflow: hidden;
+        background: var(--surface-2);
+        border-radius: 999px;
+    }
+
+    .skill-card .skill-progress-bar {
+        display: block;
+        height: 100%;
+        background: var(--accent-strong);
+        border-radius: inherit;
+        transition: width .3s ease;
+    }
+
 .timeline {
     border-left: 1px solid var(--border);
     padding-left: 30px;
@@ -364,6 +382,11 @@
     line-height: 1.8;
     font-size: 13px;
     color: var(--muted);
+}
+
+.timeline-card .timeline-meta {
+    margin-top: 6px;
+    font-size: 12px;
 }
 
 .timeline-responsibilities {
@@ -406,6 +429,15 @@
     color: var(--accent);
 }
 
+.project-preview {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
 .project-card h3 {
     font-size: 17px;
     margin: 18px 0 12px;
@@ -440,6 +472,11 @@
     padding-top: 15px;
     border-top: 1px solid var(--border);
     font-size: 12px;
+}
+
+.project-links {
+    display: flex;
+    flex-direction: column;
 }
 
 .contact-section {
