@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { About } from "./components/About";
 import { Contact } from "./components/Contact";
 import { Experience } from "./components/Experience";
@@ -11,6 +11,7 @@ import { useExperience } from "./hooks/useExperience";
 import { useProfile } from "./hooks/useProfile";
 import { useProjects } from "./hooks/useProjects";
 import { useSkills } from "./hooks/useSkills";
+import { getTotalExperienceYears } from "./utils/experienceDuration";
 import "./App.css";
 
 function App() {
@@ -26,6 +27,12 @@ function App() {
     const orderedSkills = [...skills].sort(
         (left, right) => left.displayOrder - right.displayOrder
     );
+
+    useEffect(() => {
+        if (profile) {
+            document.title = `${profile.fullName} Portfolio`;
+        }
+    }, [profile]);
 
     const scrollTo = (section: string) => {
         document.getElementById(section.toLowerCase())?.scrollIntoView({
@@ -45,6 +52,7 @@ function App() {
     return (
         <>
             <Navbar
+                fullName={profile.fullName}
                 menuOpen={menuOpen}
                 onMenuToggle={() => setMenuOpen((open) => !open)}
                 onNavigate={scrollTo}
@@ -54,7 +62,7 @@ function App() {
                 <Hero
                     profile={profile}
                     skills={orderedSkills}
-                    experienceCount={experiences.length}
+                    experienceYears={getTotalExperienceYears(experiences)}
                     experienceLoading={experienceLoading}
                     experienceError={experienceError}
                     onNavigate={scrollTo}

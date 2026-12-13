@@ -52,16 +52,6 @@ export function Projects({ projects, loading, error }: ProjectsProps) {
                             </div>
 
                             <div className="project-links">
-                                {project.gitHubUrl && (
-                                    <a
-                                        href={project.gitHubUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="project-link"
-                                    >
-                                        Source Code <ArrowUpRight size={18} />
-                                    </a>
-                                )}
                                 {project.liveDemoUrl && (
                                     <a
                                         href={project.liveDemoUrl}

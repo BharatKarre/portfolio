@@ -1,11 +1,12 @@
 import { ArrowUpRight, Mail } from "lucide-react";
 import type { Profile } from "../models/profile";
 import type { Skill } from "../models/skill";
+import { formatExperienceYears } from "../utils/experienceDuration";
 
 interface HeroProps {
     profile: Profile;
     skills: Skill[];
-    experienceCount: number;
+    experienceYears: number;
     experienceLoading: boolean;
     experienceError: string | null;
     onNavigate: (section: string) => void;
@@ -14,7 +15,7 @@ interface HeroProps {
 export function Hero({
     profile,
     skills,
-    experienceCount,
+    experienceYears,
     experienceLoading,
     experienceError,
     onNavigate,
@@ -104,9 +105,11 @@ ${skillLines}
                 </div>
                 <div className="experience-card">
                     <strong>
-                        {experienceLoading || experienceError ? "—" : experienceCount}
+                        {experienceLoading || experienceError
+                            ? "—"
+                            : formatExperienceYears(experienceYears)}
                     </strong>
-                    <span>Experience roles</span>
+                    <span>Years of experience</span>
                 </div>
             </div>
         </section>

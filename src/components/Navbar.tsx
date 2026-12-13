@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 
 interface NavbarProps {
+    fullName: string;
     menuOpen: boolean;
     onMenuToggle: () => void;
     onNavigate: (section: string) => void;
@@ -12,11 +13,13 @@ interface NavbarProps {
 
 const navigation = ["About", "Skills", "Experience", "Projects", "Contact"];
 
-export function Navbar({ menuOpen, onMenuToggle, onNavigate }: NavbarProps) {
+export function Navbar({ fullName, menuOpen, onMenuToggle, onNavigate }: NavbarProps) {
+    const firstName = fullName.trim().split(/\s+/)[0];
+
     return (
         <header className="navbar">
             <a href="#home" className="logo">
-                DEV<span>.</span>PORTFOLIO
+                CODE<span>.</span>BY<span>.</span>{firstName.toUpperCase()}
             </a>
 
             <button
